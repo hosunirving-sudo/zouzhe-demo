@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c1614" />
+  <title>御笔朱批 · 奇葩奏折模拟器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="phone-shell">
+    <!-- ==================== 1. 登基封面页 ==================== -->
+    <section id="screen-title" class="screen active">
+      <div class="title-ornament-top"></div>
+      <div class="title-seal-badge">朱批</div>
+      <div class="title-content">
+        <p class="dynasty-tag">大明 · 赛博内阁实录</p>
+        <h1 class="main-title">御笔朱批<br /><span>奇葩奏折模拟器</span></h1>
+        <p class="subtitle">打工人下班反差爽感 · 专治职场欺君<br />80% 毒舌快刀朱批 + 20% 自由御笔亲批</p>
+
+        <div class="feature-pills">
+          <span class="pill">📜 史海奇葩真事改编</span>
+          <span class="pill">🕵️ 锦衣卫密探拆谎</span>
+          <span class="pill">🦋 蝴蝶效应朝局推演</span>
+          <span class="pill">💰 实时单局算力账本</span>
+        </div>
+
+        <button id="btn-start-game" class="btn-imperial-primary">
+          <span>登基上朝</span>
+          <small>共 8 道奏折 · 约 3 分钟一局</small>
+        </button>
+
+        <div class="title-secondary-actions">
+          <button id="btn-title-settings" class="btn-ghost-sm">⚙️ 接入真实大模型 (可选)</button>
+          <button id="btn-title-sound" class="btn-ghost-sm">🔊 音效：开</button>
+        </div>
+      </div>
+      <div class="title-footer">
+        <p>内置零成本本地语义引擎，断网可玩 · 可选填 DeepSeek / 豆包 API</p>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 朝堂批阅主界面 ==================== -->
+    <section id="screen-court" class="screen">
+      <!-- 顶部御前栏 -->
+      <header class="court-header">
+        <div class="header-left">
+          <span id="turn-badge" class="turn-badge">崇祯元年 · 第 1/8 折</span>
+        </div>
+        <div class="header-tokens">
+          <span class="token-chip" title="锦衣卫密探令：查验大臣是否欺君">
+            🕵️ <b id="spy-count">3</b>
+          </span>
+          <span class="token-chip token-brush" title="御笔令：使用 AI 自由亲批">
+            🖌️ <b id="brush-count">2</b>
+          </span>
+          <button id="btn-toggle-econ" class="icon-btn" title="创业者单局算力账本">📊</button>
+          <button id="btn-court-sound" class="icon-btn" title="开关音效">🔊</button>
+          <button id="btn-court-settings" class="icon-btn" title="大模型 API 设置">⚙️</button>
+        </div>
+      </header>
+
+      <!-- 可折叠：创业者单局算力账本 (Unit Economics HUD) -->
+      <div id="econ-drawer" class="econ-drawer hidden">
+        <div class="econ-title-row">
+          <span>💡 创业者账本（实时单局损益模拟）</span>
+          <span id="econ-mode-tag" class="econ-mode-tag">本地零成本模式</span>
+        </div>
+        <div class="econ-grid">
+          <div class="econ-cell">
+            <small>预估 Token 成本</small>
+            <strong id="econ-cost">¥0.0000</strong>
+          </div>
+          <div class="econ-cell">
+            <small>激励广告收益</small>
+            <strong id="econ-rev" class="text-jade">¥0.0000</strong>
+          </div>
+          <div class="econ-cell">
+            <small>单局净利</small>
+            <strong id="econ-net">¥0.0000</strong>
+          </div>
+        </div>
+        <p class="econ-note" id="econ-detail">80% 确定性选项 ¥0 算力；自由御笔按 Flash 模型约 ¥0.0012/次估算，看1次广告约 +¥0.10</p>
+      </div>
+
+      <!-- 四大核心国运状态条 -->
+      <div class="stats-bar-panel">
+        <div class="stat-item" data-stat="treasury">
+          <div class="stat-head">
+            <span>💰 国库</span>
+            <span class="stat-val" id="val-treasury">55</span>
+          </div>
+          <div class="stat-track"><div class="stat-fill fill-treasury" id="bar-treasury" style="width: 55%"></div></div>
+          <div class="delta-anchor" id="delta-treasury"></div>
+        </div>
+        <div class="stat-item" data-stat="people">
+          <div class="stat-head">
+            <span>🌾 民心</span>
+            <span class="stat-val" id="val-people">55</span>
+          </div>
+          <div class="stat-track"><div class="stat-fill fill-people" id="bar-people" style="width: 55%"></div></div>
+          <div class="delta-anchor" id="delta-people"></div>
+        </div>
+        <div class="stat-item" data-stat="authority">
+          <div class="stat-head">
+            <span>👑 皇权</span>
+            <span class="stat-val" id="val-authority">55</span>
+          </div>
+          <div class="stat-track"><div class="stat-fill fill-authority" id="bar-authority" style="width: 55%"></div></div>
+          <div class="delta-anchor" id="delta-authority"></div>
+        </div>
+        <div class="stat-item" data-stat="order">
+          <div class="stat-head">
+            <span>⚖️ 朝纲</span>
+            <span class="stat-val" id="val-order">55</span>
+          </div>
+          <div class="stat-track"><div class="stat-fill fill-order" id="bar-order" style="width: 55%"></div></div>
+          <div class="delta-anchor" id="delta-order"></div>
+        </div>
+      </div>
+
+      <!-- 主内容滚动区：奏折本体 / 批阅结果 -->
+      <main class="court-main">
+        <!-- 奏折折本 -->
+        <article id="memorial-card" class="memorial-card">
+          <div class="memorial-ribbon">
+            <span id="memorial-dept" class="dept-tag">地方巡抚</span>
+            <button id="btn-workplace-toggle" class="workplace-pill" type="button">💼 职场黑话翻译</button>
+          </div>
+
+          <h2 id="memorial-title" class="memorial-title">《奏折标题》</h2>
+          <p id="memorial-sender" class="memorial-sender">奏请人：某某</p>
+
+          <div class="memorial-divider"></div>
+
+          <div id="memorial-body" class="memorial-body"></div>
+
+          <!-- 职场黑话映射条 -->
+          <div id="workplace-box" class="workplace-box hidden">
+            <div class="box-label">💼 现代职场对照</div>
+            <p id="workplace-text"></p>
+          </div>
+
+          <!-- 锦衣卫密探查账区域 -->
+          <div class="spy-section">
+            <button id="btn-spy-check" class="btn-spy" type="button">
+              🕵️ 传锦衣卫查底细 <span id="spy-btn-cost">(消耗 1 密探令)</span>
+            </button>
+            <div id="spy-report-box" class="spy-report-box hidden">
+              <div class="spy-report-head">
+                <span>🪶 锦衣卫秘档</span>
+                <span id="spy-verdict-badge" class="verdict-badge">实锤欺君</span>
+              </div>
+              <p id="spy-report-text"></p>
+            </div>
+          </div>
+
+          <!-- 批示后盖章印记叠加层 -->
+          <div id="stamp-overlay" class="stamp-overlay hidden">
+            <div class="vermilion-stamp" id="stamp-seal-text">准奏</div>
+          </div>
+        </article>
+
+        <!-- 批阅结果卡（落笔后展示） -->
+        <section id="outcome-card" class="outcome-card hidden">
+          <div class="outcome-head">
+            <span class="outcome-label">📜 朝堂回响</span>
+            <span id="outcome-lie-tag" class="lie-tag hidden">✅ 识破欺君！</span>
+          </div>
+          <p id="outcome-reaction" class="outcome-reaction"></p>
+          <div id="outcome-deltas" class="outcome-deltas"></div>
+
+          <div class="history-fact-box">
+            <div class="history-fact-title">🏮 史海真事彩蛋</div>
+            <p id="outcome-history-fact"></p>
+          </div>
+
+          <button id="btn-next-turn" class="btn-imperial-primary btn-next-turn" type="button">
+            呈递下一道奏折 →
+          </button>
+        </section>
+      </main>
+
+      <!-- 底部批阅操作区（批阅前展示） -->
+      <footer id="action-dock" class="action-dock">
+        <div id="deterministic-options" class="options-grid"></div>
+        <button id="btn-custom-brush" class="btn-custom-brush" type="button">
+          <span class="brush-main">🖌️ 御笔亲批（自由毒舌写诏书）</span>
+          <span id="brush-btn-badge" class="brush-badge">余 2 令</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== 3. 退朝实录（结局战报页） ==================== -->
+    <section id="screen-ending" class="screen">
+      <div class="ending-scroll">
+        <div class="ending-header-seal">圣上起居注 · 朱批实录</div>
+        <div id="ending-status-tag" class="ending-status-tag">八折圆满 · 功过盖棺</div>
+        <h2 id="ending-title" class="ending-title">火眼金睛太宗</h2>
+        <p id="ending-subtitle" class="ending-subtitle"></p>
+
+        <!-- 结局四维汇总 -->
+        <div id="ending-stats-grid" class="ending-stats-grid"></div>
+
+        <!-- 高光战绩 -->
+        <div class="ending-highlights">
+          <div class="highlight-row">
+            <span>识破欺君次数</span>
+            <strong id="ending-lies-caught">0 次</strong>
+          </div>
+          <div class="highlight-row">
+            <span>自由御笔亲批</span>
+            <strong id="ending-custom-count">0 道</strong>
+          </div>
+          <div class="highlight-row">
+            <span>本局商业算力净利</span>
+            <strong id="ending-econ-net">¥0.0000</strong>
+          </div>
+        </div>
+
+        <!-- 最佳朱批金句 -->
+        <div class="ending-quote-card">
+          <div class="quote-label">🖋️ 本朝最具含金量朱批</div>
+          <p id="ending-best-quote" class="quote-text"></p>
+          <small id="ending-best-context" class="quote-context"></small>
+        </div>
+
+        <!-- 战报操作 -->
+        <div class="ending-actions">
+          <button id="btn-export-poster" class="btn-imperial-primary" type="button">
+            🖼️ 生成战报长图（可发小红书）
+          </button>
+          <div class="ending-sub-actions">
+            <button id="btn-copy-report" class="btn-secondary" type="button">📋 复制战报文案</button>
+            <button id="btn-replay" class="btn-secondary" type="button">🔄 再登基一局</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 弹窗：自由御笔亲批 ==================== -->
+    <div id="modal-brush" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>🖌️ 御笔亲批 · 自由拟旨</h3>
+          <button id="btn-close-brush" class="modal-close" type="button">✕</button>
+        </div>
+        <p class="modal-tip">写下你的毒舌批示或奇葩圣旨，AI 群臣将按人设实时推演反应。</p>
+
+        <div class="quick-chips">
+          <button class="chip-btn" type="button" data-text="朕知道了，净整些没用的，罚俸半年！">朕知道了，罚俸半年</button>
+          <button class="chip-btn" type="button" data-text="查！让锦衣卫连夜抄家，银子全部充公！">连夜抄家充公</button>
+          <button class="chip-btn" type="button" data-text="画张大饼先撑着，国库一分没有，爱干不干！">画饼拒拨款</button>
+          <button class="chip-btn" type="button" data-text="准奏！全朝放假三天，不准内卷加班！">准奏！全朝放假</button>
+        </div>
+
+        <textarea id="brush-input" class="brush-textarea" rows="4" maxlength="140" placeholder="例如：把那只螃蟹给朕蒸了，顺便革了你的职！"></textarea>
+        <div class="brush-meta-row">
+          <span id="brush-engine-status">当前：本地语义推演引擎 (零成本)</span>
+          <span id="brush-char-count">0/140</span>
+        </div>
+
+        <button id="btn-submit-brush" class="btn-imperial-primary" type="button">
+          落笔盖印（消耗 1 御笔令）
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 弹窗：模拟激励广告补令 ==================== -->
+    <div id="modal-ad" class="modal-backdrop hidden">
+      <div class="modal-sheet modal-ad-sheet">
+        <div class="modal-head">
+          <h3>📺 御笔令已用尽</h3>
+          <button id="btn-close-ad" class="modal-close" type="button">✕</button>
+        </div>
+        <p class="modal-tip">
+          这就是 <b>80/20 混合变现闭环</b>：当玩家特别想亲自骂大臣时，看一条激励广告即可免费解锁 1 次 AI 自由亲批。
+        </p>
+        <div class="ad-sim-box">
+          <div class="ad-sim-badge">模拟激励视频广告</div>
+          <p id="ad-sim-status">点击下方按钮模拟观看 3 秒广告：玩家获 +1 御笔令，开发者账本收入 +¥0.10</p>
+          <div class="ad-progress-track">
+            <div id="ad-progress-bar" class="ad-progress-bar"></div>
+          </div>
+        </div>
+        <button id="btn-watch-ad" class="btn-imperial-primary" type="button">
+          ▶️ 模拟观看 3 秒广告（领 1 枚御笔令）
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 弹窗：大模型 API 可选配置 ==================== -->
+    <div id="modal-settings" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>⚙️ 真实大模型设置（可选）</h3>
+          <button id="btn-close-settings" class="modal-close" type="button">✕</button>
+        </div>
+        <p class="modal-tip">
+          留空即使用内置<b>零成本本地语义推演引擎</b>，离线直接畅玩。若填入 OpenAI 兼容接口（如 DeepSeek、豆包），【御笔亲批】将实时调用真实大模型；失败时自动降级本地引擎。
+        </p>
+
+        <label class="field-label">
+          <span>API Base URL</span>
+          <input id="input-api-base" type="url" placeholder="https://api.deepseek.com/v1" />
+        </label>
+        <label class="field-label">
+          <span>API Key（仅保存在本地浏览器）</span>
+          <input id="input-api-key" type="password" placeholder="sk-..." />
+        </label>
+        <label class="field-label">
+          <span>Model 名称</span>
+          <input id="input-api-model" type="text" placeholder="deepseek-chat" />
+        </label>
+
+        <div class="settings-actions">
+          <button id="btn-clear-settings" class="btn-secondary" type="button">恢复本地零成本引擎</button>
+          <button id="btn-save-settings" class="btn-imperial-primary" type="button">保存配置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
